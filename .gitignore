@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.pytest_cache/
+
+# Local user data (kept on disk, not in version control)
+storage/uploads/*
+storage/projects/*
+storage/generated_models/*
+storage/textures/*
+storage/masks/*
+storage/depth_maps/*
+storage/renders/*
+storage/exports/*
+ai_models/segmentation/*
+ai_models/depth/*
+ai_models/image_to_3d/*
+
+# Temporary files of developers and AI agents
+Temporary Files/*
+
+!**/.gitkeep
+
+# Local check artefacts
+screenshots/
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

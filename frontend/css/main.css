@@ -1,0 +1,98 @@
+/* Design tokens and base styles. */
+
+:root {
+  --bg-app: #0e1116;
+  --bg-panel: #151a21;
+  --bg-panel-alt: #1a202a;
+  --bg-viewport: #11151c;
+  --border: #242c38;
+  --border-strong: #313b4a;
+  --text: #ccd6e4;
+  --text-strong: #eef3fa;
+  --text-muted: #7d8899;
+  --accent: #6f9bff;
+  --accent-strong: #8fb2ff;
+  --accent-soft: rgba(111, 155, 255, 0.14);
+  --danger: #ef6f6f;
+  --ok: #48c78e;
+  --radius: 8px;
+  --radius-sm: 6px;
+  --font: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg-app);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-strong);
+}
+
+p {
+  margin: 0 0 6px;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 4px;
+  background: var(--border);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2a323e;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #39445a;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}

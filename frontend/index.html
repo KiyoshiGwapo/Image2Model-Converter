@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Image3D Studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234b7bf5'/%3E%3Cpath d='M16 7l7 4v8l-7 4-7-4v-8l7-4z' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/viewport.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">I3D</span>
+        <span class="brand-name">Image3D Studio</span>
+      </div>
+
+      <div class="project-title">
+        <span class="muted">Project</span>
+        <span id="project-name">Untitled Project</span>
+      </div>
+
+      <nav class="topbar-actions" aria-label="Project actions">
+        <button class="btn" type="button" id="new-project" title="Start a new project">New</button>
+        <button class="btn" type="button" id="open-project" title="Open a saved project">Open</button>
+        <button class="btn" type="button" id="save-project" title="Save the project to the local storage folder">Save</button>
+        <span class="divider" aria-hidden="true"></span>
+        <button class="btn" type="button" id="undo-button" disabled title="Undo the last material edit">Undo</button>
+        <button class="btn" type="button" id="redo-button" disabled title="Redo the last material edit">Redo</button>
+        <span class="divider" aria-hidden="true"></span>
+        <button class="btn" type="button" id="render-button" disabled title="Upload an image before you render">Render</button>
+        <button class="btn btn-primary" type="button" id="export-button" disabled title="Upload an image before you export">Export</button>
+      </nav>
+
+      <div class="backend-chip" id="backend-status" title="Backend connection">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="backend-status-text">Connecting...</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar sidebar-left" aria-label="Components">
+        <div class="mode-switch" role="group" aria-label="Mode">
+          <button class="btn" type="button" id="mode-material" aria-pressed="true">Material</button>
+          <button class="btn" type="button" id="mode-object" aria-pressed="false">Object</button>
+        </div>
+
+        <section class="panel">
+          <header class="panel-header">
+            <h2>Source Image</h2>
+          </header>
+          <div class="panel-body">
+            <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload an image">
+              <span class="dropzone-icon" aria-hidden="true">+</span>
+              <p class="dropzone-title">Drop an image here</p>
+              <p class="hint">or click to browse</p>
+              <p class="hint" id="upload-limit">PNG, JPG or WEBP &middot; up to 25 MB</p>
+            </div>
+            <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" hidden />
+            <p class="upload-error" id="upload-error" role="alert" hidden></p>
+            <div class="image-result" id="image-result" hidden>
+              <div class="preview-frame">
+                <div class="preview-stack">
+                  <img id="image-preview" alt="Uploaded image preview" />
+                  <img id="analysis-overlay" alt="Detected components" hidden />
+                </div>
+              </div>
+              <dl class="meta-grid" id="image-meta"></dl>
+              <div class="preview-actions">
+                <button class="btn btn-small" type="button" id="replace-image">Replace image</button>
+                <button class="btn btn-small" type="button" id="overlay-toggle" hidden>Show regions</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" data-mode="material" aria-labelledby="colours-title">
+          <header class="panel-header">
+            <h2 id="colours-title">Colours</h2>
+          </header>
+          <div class="panel-body">
+            <p class="analysis-summary" id="colour-status">Upload an image to see its colours.</p>
+            <ul class="colour-list" id="colour-list" hidden></ul>
+          </div>
+        </section>
+
+        <section class="panel" data-mode="material" aria-labelledby="maps-title">
+          <header class="panel-header">
+            <h2 id="maps-title">Texture maps</h2>
+          </header>
+          <div class="panel-body">
+            <p class="hint" id="map-empty">The maps appear here after an upload.</p>
+            <div class="map-list" id="map-list" hidden></div>
+          </div>
+        </section>
+
+        <section class="panel" data-mode="object" hidden>
+          <header class="panel-header">
+            <h2>3D Model</h2>
+          </header>
+          <div class="panel-body model-panel">
+            <p class="analysis-summary" id="model-status">Upload an image to build a model.</p>
+            <label class="field" for="model-depth">
+              <span>Depth</span>
+              <input type="range" id="model-depth" min="10" max="100" step="5" value="35" />
+              <output id="model-depth-value" for="model-depth">35%</output>
+            </label>
+            <button class="btn btn-small" type="button" id="rebuild-model" disabled>Rebuild model</button>
+            <p class="hint">Estimated shape from one view. Hidden sides are not real.</p>
+          </div>
+        </section>
+
+        <section class="panel panel-grow" data-mode="object" hidden>
+          <header class="panel-header">
+            <h2>Components</h2>
+            <span class="count" id="component-count">0</span>
+          </header>
+          <div class="panel-body">
+            <div class="empty-state" id="components-empty">
+              <p>No components yet.</p>
+              <p class="hint">Components appear here after an image is analyzed.</p>
+            </div>
+            <p class="upload-error" id="analysis-error" role="alert" hidden></p>
+            <p class="analysis-summary" id="analysis-summary" hidden></p>
+            <p class="analysis-note" id="analysis-note" hidden></p>
+            <ul class="component-list" id="component-list" hidden></ul>
+          </div>
+        </section>
+      </aside>
+
+      <section class="viewport-panel" aria-label="3D viewport">
+        <div class="viewport-toolbar" role="toolbar" aria-label="Camera views">
+          <button class="btn btn-small" type="button" data-view="front">Front</button>
+          <button class="btn btn-small" type="button" data-view="back">Back</button>
+          <button class="btn btn-small" type="button" data-view="left">Left</button>
+          <button class="btn btn-small" type="button" data-view="right">Right</button>
+          <button class="btn btn-small" type="button" data-view="top">Top</button>
+          <button class="btn btn-small" type="button" data-view="bottom">Bottom</button>
+          <span class="divider" aria-hidden="true"></span>
+          <button class="btn btn-small" type="button" id="projection-toggle">Perspective</button>
+          <button class="btn btn-small" type="button" id="reset-camera">Reset</button>
+        </div>
+
+        <canvas id="viewport-canvas"></canvas>
+
+        <div class="viewport-message" id="viewport-message" hidden></div>
+
+        <div class="viewport-hint">Drag to orbit &middot; Scroll to zoom &middot; Right-drag to pan</div>
+      </section>
+
+      <aside class="sidebar sidebar-right" aria-label="Properties">
+        <section class="panel panel-grow" data-mode="material" aria-labelledby="material-title">
+          <header class="panel-header">
+            <h2 id="material-title">Material</h2>
+          </header>
+          <div class="panel-body">
+            <div class="surface-editor">
+              <p class="upload-error" id="material-error" role="alert" hidden></p>
+              <h4>Preset</h4>
+              <div class="choice-row" role="group" aria-label="Preset">
+                <button class="btn btn-small" type="button" data-preset="stone" aria-pressed="false" disabled>Stone</button>
+                <button class="btn btn-small" type="button" data-preset="wood" aria-pressed="false" disabled>Wood</button>
+                <button class="btn btn-small" type="button" data-preset="tile" aria-pressed="false" disabled>Tile</button>
+              </div>
+              <h4>Shape</h4>
+              <div class="choice-row" role="group" aria-label="Shape">
+                <button class="btn btn-small" type="button" data-shape="slab" aria-pressed="false" disabled>Slab</button>
+                <button class="btn btn-small" type="button" data-shape="sphere" aria-pressed="false" disabled>Ball</button>
+                <button class="btn btn-small" type="button" data-shape="cube" aria-pressed="false" disabled>Cube</button>
+              </div>
+              <label class="field" for="surface-roughness">
+                <span>Rough</span>
+                <input type="range" id="surface-roughness" min="0" max="1" step="0.01" value="0.9" disabled />
+                <output id="surface-roughness-value" for="surface-roughness">90%</output>
+              </label>
+              <label class="field" for="surface-metalness">
+                <span>Metal</span>
+                <input type="range" id="surface-metalness" min="0" max="1" step="0.01" value="0" disabled />
+                <output id="surface-metalness-value" for="surface-metalness">0%</output>
+              </label>
+              <label class="field" for="surface-bump">
+                <span>Bump</span>
+                <input type="range" id="surface-bump" min="0" max="1" step="0.01" value="0.5" disabled />
+                <output id="surface-bump-value" for="surface-bump">50%</output>
+              </label>
+              <label class="field" for="surface-repeat">
+                <span>Repeat</span>
+                <input type="range" id="surface-repeat" min="1" max="6" step="1" value="1" disabled />
+                <output id="surface-repeat-value" for="surface-repeat">1&times;</output>
+              </label>
+              <label class="check-field" for="surface-invert">
+                <input type="checkbox" id="surface-invert" aria-describedby="invert-hint" disabled />
+                <span>Invert bumps</span>
+              </label>
+              <p class="hint" id="invert-hint">Use this when light lines, such as white grout, stand out but should be deep.</p>
+              <button class="btn btn-small" type="button" id="surface-reset" disabled>Reset material</button>
+              <p class="hint">Bumps are estimated from light and dark areas of the photo.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel panel-grow" data-mode="object" hidden>
+          <header class="panel-header">
+            <h2>Properties</h2>
+          </header>
+          <div class="panel-body">
+            <div class="empty-state" id="properties-empty">
+              <p>No component selected.</p>
+              <p class="hint">Click a part in the viewport or in the Components list.</p>
+            </div>
+
+            <div class="part-properties" id="part-properties" hidden>
+              <h3 id="property-name">Component</h3>
+              <dl class="meta-grid" id="property-meta"></dl>
+
+              <div class="material-editor">
+                <h4>Material</h4>
+                <label class="colour-field" for="material-colour">
+                  <span>Colour</span>
+                  <input type="color" id="material-colour" value="#d63e3a" />
+                  <output id="material-colour-value">#d63e3a</output>
+                </label>
+                <label class="field" for="material-roughness">
+                  <span>Rough</span>
+                  <input type="range" id="material-roughness" min="0" max="1" step="0.01" value="0.45" />
+                  <output id="material-roughness-value">45%</output>
+                </label>
+                <label class="field" for="material-metalness">
+                  <span>Metal</span>
+                  <input type="range" id="material-metalness" min="0" max="1" step="0.01" value="0.05" />
+                  <output id="material-metalness-value">5%</output>
+                </label>
+                <button class="btn btn-small" type="button" id="material-reset">Reset material</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="statusbar">
+      <span class="status-item" id="status-message">Starting...</span>
+      <span class="status-item" id="model-info">0 triangles</span>
+      <span class="status-item status-right" id="system-info"></span>
+    </footer>
+  </div>
+
+  <dialog class="dialog" id="save-dialog" aria-label="Save project">
+    <form class="dialog-form" id="save-form">
+      <h2>Save project</h2>
+      <p class="hint">The image and your work on it go to the local storage folder.</p>
+      <label class="dialog-field" for="project-name-input">
+        <span>Name</span>
+        <input type="text" id="project-name-input" maxlength="80" required autocomplete="off" />
+      </label>
+      <p class="dialog-error" id="save-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" id="save-cancel">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="open-dialog" aria-label="Open project">
+    <div class="dialog-form">
+      <h2>Open project</h2>
+      <p class="hint" id="open-empty" hidden>No saved projects yet. Use Save first.</p>
+      <ul class="project-list" id="project-list"></ul>
+      <p class="dialog-error" id="open-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" id="open-cancel">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog-wide" id="render-dialog" aria-label="Render">
+    <div class="dialog-form">
+      <h2>Render</h2>
+      <p class="hint">The model with its current material values, drawn on the CPU and saved in the local storage folder.</p>
+      <div class="render-frame">
+        <img id="render-image" alt="Rendered model" />
+      </div>
+      <dl class="meta-grid" id="render-meta"></dl>
+      <p class="dialog-error" id="render-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <a class="btn" id="render-open" href="#" target="_blank" rel="noopener">Open PNG</a>
+        <button class="btn" type="button" id="render-again">Render again</button>
+        <button class="btn btn-primary" type="button" id="render-close">Close</button>
+      </div>
+      <div class="render-history">
+        <h3>Earlier renders</h3>
+        <ul class="render-list" id="render-list"></ul>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog-wide" id="export-dialog" aria-label="Export">
+    <div class="dialog-form">
+      <h2>Export</h2>
+      <p class="hint">The model with its current material values, saved in the local storage folder.</p>
+      <dl class="meta-grid" id="export-meta"></dl>
+      <ul class="export-list" id="export-list"></ul>
+      <p class="dialog-error" id="export-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" id="export-again">Export again</button>
+        <button class="btn btn-primary" type="button" id="export-close">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

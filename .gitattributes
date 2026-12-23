@@ -1,0 +1,2 @@
+# The Windows command prompt needs Windows line ends in batch files.
+*.bat text eol=crlf
